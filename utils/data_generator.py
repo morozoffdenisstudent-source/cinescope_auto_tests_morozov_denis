@@ -49,3 +49,4 @@ class DataGenerator:
     @staticmethod
     def generate_random_negative_number():
         return random.randint(-100, -1)
+

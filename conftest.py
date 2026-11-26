@@ -108,9 +108,25 @@ def test_part_movie_info():
 
     }
 
+@pytest.fixture(scope="function")
+def test_wrong_movie_info():
+    return {
+        'name': DataGenerator.generate_random_negative_number(),
+        "imageUrl": DataGenerator.generate_random_name(),
+        "price": DataGenerator.generate_random_city(),
+        'description': DataGenerator.generate_random_price(),
+        'location': DataGenerator.generate_random_city(),
+        'published': DataGenerator.generate_random_negative_number(),
+        'genreId': DataGenerator.generate_random_description()
+    }
 
 
-
-
-
+@pytest.fixture(scope="function")
+def test_wrong_part_movie_info():
+    return {
+        'name': DataGenerator.generate_random_negative_number(),
+        "imageUrl": DataGenerator.generate_random_name(),
+        "price": DataGenerator.generate_random_city(),
+        'description': DataGenerator.generate_random_price(),
+    }
 

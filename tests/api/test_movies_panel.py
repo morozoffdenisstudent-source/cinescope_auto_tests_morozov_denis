@@ -70,12 +70,19 @@ class TestApiMoves:
 
         assert response.status_code == 401
 
+
     def test_create_duplicate_movie(self, api_manager, authenticated_admin, created_movie, test_movie_info):
         movie_name = created_movie['name']
         test_movie_info['name'] = movie_name
 
         response = api_manager.movies_api.create_movie(test_movie_info, expected_status=409)
         assert response.status_code == 409
+
+
+    def test_create_movie_with_wrong_data(self, api_manager, authenticated_admin, test_wrong_movie_info):
+        response = api_manager.movies_api.create_movie(test_wrong_movie_info, expected_status=400)
+        assert response.status_code == 400
+
 
     def test_get_not_existing_movie_info(self, api_manager, deleted_movie):
         movie_id = deleted_movie['id']
@@ -114,6 +121,11 @@ class TestApiMoves:
         assert response.status_code == 404
 
 
+    def test_update_movie_with_wrong_data(self, api_manager, authenticated_admin, created_movie, test_wrong_part_movie_info):
+        movie_id = created_movie['id']
+        response = api_manager.movies_api.update_movie(movie_id, test_wrong_part_movie_info, expected_status=400)
+
+        assert response.status_code == 400
 
 
 
