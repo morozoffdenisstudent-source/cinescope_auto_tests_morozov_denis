@@ -1,8 +1,9 @@
 import random
 from faker import Faker
+from clients.api_manager import ApiManager
+import requests
 
 faker = Faker("en_US")
-
 
 class DataGenerator:
 
@@ -20,7 +21,7 @@ class DataGenerator:
 
     @staticmethod
     def generate_random_price():
-        return random.randint(100, 1000)
+        return random.randint(101, 1000)
 
     @staticmethod
     def generate_random_description():
@@ -32,7 +33,13 @@ class DataGenerator:
 
     @staticmethod
     def generate_random_genre_id():
-        return random.randint(1, 11)
+        session = requests.session()
+        manager = ApiManager(session)
+        response = manager.genres_api.get_genres()
+
+        genres_data = response.json()
+        genre_id = random.choice([genre['id'] for genre in genres_data])
+        return genre_id
 
     @staticmethod
     def generate_random_movie_name():
@@ -49,4 +56,12 @@ class DataGenerator:
     @staticmethod
     def generate_random_negative_number():
         return random.randint(-100, -1)
+
+    @staticmethod
+    def generate_random_page_size():
+        return random.randint(1, 10)
+
+    @staticmethod
+    def generate_random_page_number():
+        return random.randint(1, 20)
 

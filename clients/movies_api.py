@@ -10,16 +10,15 @@ class MoviesApi(CustomRequester):
     def get_movie_posters(self, expected_status=200, params=None, **kwargs):
         return self.send_request(
             method="GET",
-            endpoint=f'{MOVIES}',
+            endpoint= MOVIES,
             expected_status=expected_status,
             params = params
-
         )
 
     def create_movie(self, movie_data, expected_status=201, **kwargs):
         return self.send_request(
             method="POST",
-            endpoint=f'{MOVIES}',
+            endpoint= MOVIES,
             data=movie_data,
             expected_status= expected_status
         )
@@ -29,7 +28,6 @@ class MoviesApi(CustomRequester):
             method="GET",
             endpoint=f'{MOVIES}/{movie_id}',
             expected_status= expected_status
-
         )
 
     def delete_movie(self, movie_id, expected_status=200, **kwargs):
@@ -37,17 +35,18 @@ class MoviesApi(CustomRequester):
             method="DELETE",
             endpoint=f'{MOVIES}/{movie_id}',
             expected_status=expected_status
-
         )
 
-    def update_movie(self, movie_id, movie_data, expected_status = 200, **kwargs):
+    def update_movie(self, movie_id, movie_data, expected_status =200, **kwargs):
         return self.send_request(
             method="PATCH",
             endpoint=f'{MOVIES}/{movie_id}',
             data=movie_data,
             expected_status=expected_status
-
         )
+
+
+
 
 
 

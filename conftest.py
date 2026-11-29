@@ -21,6 +21,17 @@ def api_manager(session):
     return ApiManager(session)
 
 
+
+@pytest.fixture(scope="session")
+def admin_api_manager():
+    session = requests.Session()
+    manager = ApiManager(session)
+    manager.auth_api.authenticate((os.getenv("ADMIN_EMAIL"), os.getenv("ADMIN_PASSWORD")))
+
+    yield manager
+    session.close()
+
+
 @pytest.fixture(scope="function")
 def test_user():
     password = DataGenerator.generate_random_password()
@@ -42,7 +53,7 @@ def registered_user(api_manager, test_user):
 
 
 @pytest.fixture(scope="session")
-def unauthenticated_api_manager(registered_user):
+def unauthenticated_api_manager():
     session = requests.Session()
     yield ApiManager(session)
     session.close()
@@ -54,12 +65,6 @@ def authenticated_user(api_manager, registered_user):
     return registered_user
 
 
-@pytest.fixture(scope="function")
-def authenticated_admin(api_manager):
-    api_manager.auth_api.authenticate((os.getenv("ADMIN_EMAIL"), os.getenv("ADMIN_PASSWORD")))
-    response = api_manager.user_api.get_user_info(os.getenv("ADMIN_EMAIL"))
-
-    return response.json
 
 @pytest.fixture(scope="function")
 def test_movie_info():
@@ -77,22 +82,30 @@ def test_movie_info():
 
 
 @pytest.fixture(scope="function")
-def created_movie(api_manager, test_movie_info):
-    admin_email = os.getenv("ADMIN_EMAIL")
-    admin_password = os.getenv("ADMIN_PASSWORD")
+def created_movie(admin_api_manager, test_movie_info):
 
-    api_manager.auth_api.authenticate((admin_email, admin_password))
-    response = api_manager.movies_api.create_movie(test_movie_info)
+    response = admin_api_manager.movies_api.create_movie(test_movie_info)
     created_movie_info = response.json()
 
-    return created_movie_info
+    yield created_movie_info
+
+    movie_id = created_movie_info["id"]
+
+    try:
+        get_response = admin_api_manager.movies_api.get_movie_info(movie_id)
+        if get_response.status_code == 200:
+            admin_api_manager.movies_api.delete_movie(movie_id)
+
+    except Exception as e:
+        print(f'The movie does not exist')
+
 
 
 @pytest.fixture(scope="function")
-def deleted_movie(api_manager, created_movie):
+def deleted_movie(admin_api_manager, created_movie):
     movie_id = created_movie['id']
     movie_data = created_movie
-    api_manager.movies_api.delete_movie(movie_id)
+    admin_api_manager.movies_api.delete_movie(movie_id)
 
     return movie_data
 
@@ -121,6 +134,7 @@ def test_wrong_movie_info():
     }
 
 
+
 @pytest.fixture(scope="function")
 def test_wrong_part_movie_info():
     return {
@@ -128,5 +142,13 @@ def test_wrong_part_movie_info():
         "imageUrl": DataGenerator.generate_random_name(),
         "price": DataGenerator.generate_random_city(),
         'description': DataGenerator.generate_random_price(),
+    }
+
+
+@pytest.fixture(scope="function")
+def test_filters():
+    return {
+        'maxPrice': DataGenerator.generate_random_price(),
+        'locations': DataGenerator.generate_random_location()
     }
 
