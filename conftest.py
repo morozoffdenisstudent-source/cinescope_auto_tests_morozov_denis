@@ -1,10 +1,8 @@
 import requests
 import pytest
 from clients.api_manager import ApiManager
-from faker import Faker
 import os
 from dotenv import load_dotenv
-import random
 from utils.data_generator import DataGenerator
 
 load_dotenv()
@@ -67,7 +65,7 @@ def authenticated_user(api_manager, registered_user):
 
 
 @pytest.fixture(scope="function")
-def test_movie_info():
+def test_movie_info(genre_ids):
 
     return {
         'name': DataGenerator.generate_random_movie_name(),
@@ -76,7 +74,7 @@ def test_movie_info():
         'description': DataGenerator.generate_random_description(),
         'location': DataGenerator.generate_random_location(),
         'published': True,
-        'genreId': DataGenerator.generate_random_genre_id()
+        'genreId': DataGenerator.generate_random_genre_id(genre_ids)
 
     }
 
@@ -91,13 +89,7 @@ def created_movie(admin_api_manager, test_movie_info):
 
     movie_id = created_movie_info["id"]
 
-    try:
-        get_response = admin_api_manager.movies_api.get_movie_info(movie_id)
-        if get_response.status_code == 200:
-            admin_api_manager.movies_api.delete_movie(movie_id)
-
-    except Exception as e:
-        print(f'The movie does not exist')
+    admin_api_manager.movies_api.delete_movie_if_exists(movie_id)
 
 
 
@@ -146,9 +138,21 @@ def test_wrong_part_movie_info():
 
 
 @pytest.fixture(scope="function")
-def test_filters():
+def test_filters(created_movie):
     return {
-        'maxPrice': DataGenerator.generate_random_price(),
-        'locations': DataGenerator.generate_random_location()
+        'minPrice': created_movie['price'] - 1,
+        'maxPrice': created_movie['price'] + 1,
+        'locations': created_movie['location'],
     }
 
+@pytest.fixture(scope="function")
+def genre_ids(api_manager):
+    response = api_manager.genres_api.get_genres()
+    genres_data = response.json()
+
+    genre_ids = [genre['id'] for genre in genres_data]
+
+    if not genre_ids:
+        pytest.fail('Фикстура genre_ids вернула пустой список жанров')
+
+    return genre_ids

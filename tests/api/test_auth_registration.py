@@ -38,15 +38,13 @@ class TestAuth:
         id = authenticated_user["id"]
         response = api_manager.user_api.delete_user(id)
 
-        assert response.status_code == 200
-
 
     def test_logout_user(self, api_manager, authenticated_user):
         api_manager.auth_api.logout()
         id = authenticated_user["id"]
 
         assert 'authorization' not in api_manager.session.headers
-        assert api_manager.user_api.delete_user(id, expected_status=401).status_code == 401
+        assert api_manager.user_api.delete_user(id, expected_status=401)
 
 
 

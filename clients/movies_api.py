@@ -7,7 +7,7 @@ class MoviesApi(CustomRequester):
     def __init__(self, session):
         super().__init__(session, base_url=MOVIE_BASE_URL)
 
-    def get_movie_posters(self, expected_status=200, params=None, **kwargs):
+    def get_movies(self, expected_status=200, params=None, **kwargs):
         return self.send_request(
             method="GET",
             endpoint= MOVIES,
@@ -45,7 +45,14 @@ class MoviesApi(CustomRequester):
             expected_status=expected_status
         )
 
-
+    def delete_movie_if_exists(self, movie_id, expected_status = 200, **kwargs):
+        get_response = self.get_movie_info(movie_id, expected_status= (200, 404))
+        if get_response.status_code == 200:
+            return self.send_request(
+                method="DELETE",
+                endpoint=f'{MOVIES}/{movie_id}',
+                expected_status=expected_status
+            )
 
 
 

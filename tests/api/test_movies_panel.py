@@ -1,18 +1,10 @@
-import requests
-
-from conftest import test_movie_info, unauthenticated_api_manager, admin_api_manager, api_manager
-from custom_requester.custom_requester import CustomRequester
-import pytest
-import os
-from dotenv import load_dotenv
 from utils.data_generator import DataGenerator
 
-load_dotenv()
 
 class TestMoviesApi:
 
     def test_get_movies(self, unauthenticated_api_manager):
-        response = unauthenticated_api_manager.movies_api.get_movie_posters().json()
+        response = unauthenticated_api_manager.movies_api.get_movies().json()
 
         assert 'movies' in response
         assert 'count' in response
@@ -24,10 +16,11 @@ class TestMoviesApi:
 
 
     def test_get_filtered_movies(self, unauthenticated_api_manager, test_filters):
-        response = unauthenticated_api_manager.movies_api.get_movie_posters(params=test_filters)
+        response = unauthenticated_api_manager.movies_api.get_movies(params=test_filters)
         response_data = response.json()
 
         for movie_poster in response_data['movies']:
+            assert  movie_poster['price'] >= test_filters['minPrice']
             assert movie_poster['price'] <= test_filters['maxPrice']
             assert movie_poster['location'] == test_filters['locations']
 
@@ -60,7 +53,7 @@ class TestMoviesApi:
         response_data = response.json()
 
         assert response_data['id'] == movie_id
-        assert admin_api_manager.movies_api.get_movie_info(movie_id, expected_status=404).status_code == 404
+        admin_api_manager.movies_api.get_movie_info(movie_id, expected_status=404)
 
 
     def test_update_movie(self, admin_api_manager, created_movie, test_part_movie_info):
@@ -78,9 +71,9 @@ class TestMoviesApi:
         assert updated_movie_info['location'] == old_movie_data['location']
 
 
-    def test_get_movie_posters_with_wrong_filters(self, api_manager):
+    def test_get_movies_with_wrong_filters(self, api_manager):
         params = {"pageSize": DataGenerator.generate_random_negative_number(), "page": DataGenerator.generate_random_negative_number(), "locations": DataGenerator.generate_random_city()}
-        api_manager.movies_api.get_movie_posters(expected_status=400, params=params)
+        api_manager.movies_api.get_movies(expected_status=400, params=params)
 
 
     def test_create_movie_being_unauthenticated_user(self, unauthenticated_api_manager, test_movie_info):
@@ -91,9 +84,10 @@ class TestMoviesApi:
         api_manager.movies_api.create_movie(test_movie_info, expected_status=403)
 
 
-    def test_create_duplicate_movie(self, admin_api_manager, created_movie):
-
-        admin_api_manager.movies_api.create_movie(created_movie, expected_status=409)
+    def test_create_duplicate_movie(self, admin_api_manager, created_movie, test_movie_info):
+        new_movie = test_movie_info.copy()
+        new_movie['name'] = created_movie['name']
+        admin_api_manager.movies_api.create_movie(new_movie, expected_status=409)
 
 
     def test_create_movie_with_wrong_data(self, admin_api_manager, test_wrong_movie_info):

@@ -16,17 +16,24 @@ class CustomRequester:
         self.session.headers.update(self.base_headers)
         self.logger = logging.getLogger(__name__)
 
-    def send_request(self, method, endpoint, data=None, params=None, expected_status=200, need_logging=True,  **kwargs):
+    def send_request(self, method, endpoint, data=None, params=None, expected_status=200,  need_logging=True,  **kwargs):
         url = f"{self.base_url}{endpoint}"
         response = self.session.request(method, url, json=data, params=params, **kwargs)
 
         if need_logging:
             self.log_request_and_response(response)
 
-        if response.status_code != expected_status:
-            raise ValueError(
-                f"Unexpected status code: {response.status_code}. Expected: {expected_status}"
-            )
+        if isinstance(expected_status, int):
+            if response.status_code != expected_status:
+                raise ValueError(
+                    f"Unexpected status code: {response.status_code}. Expected: {expected_status}, Response message:{response.json()}"
+                )
+
+        elif isinstance(expected_status, tuple):
+            if response.status_code not in expected_status:
+                raise ValueError(
+                    f"Unexpected status code: {response.status_code}. Expected: {expected_status}"
+                )
 
         return response
 
