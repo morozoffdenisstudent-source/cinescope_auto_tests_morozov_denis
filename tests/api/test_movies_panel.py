@@ -6,13 +6,15 @@ from conftest import super_admin, common_user, admin_user
 from utils.data_generator import DataGenerator
 
 
-@allure.epic('Тестирования api Movies')
+@allure.epic('Тестирование api Movies')
 @allure.feature('Movies')
+@pytest.mark.smoke
 class TestMoviesApi:
 
     @allure.title('Получение списка всех фильмов')
-    @allure.story('Корректность получения списка всех фильмов')
-    @pytest.mark.api
+    @allure.story('Права доступа')
+    @allure.severity(allure.severity_level.CRITICAL)
+    @pytest.mark.smoke
     def test_get_movies(self, unauthenticated_api_manager):
         with allure.step('Запросить список фильмов без авторизации'):
             response = unauthenticated_api_manager.movies_api.get_movies()
@@ -25,8 +27,9 @@ class TestMoviesApi:
             assert response_data.pageSize == 10
 
     @allure.title('Фильтрация списка фильмов')
-    @allure.story('Корректность фильтрации списка фильмов')
-    @pytest.mark.api
+    @allure.story('Фильтрация')
+    @allure.severity(allure.severity_level.NORMAL)
+    @pytest.mark.smoke
     def test_get_filtered_movies(self, unauthenticated_api_manager, test_filters):
         with allure.step('Запросить фильмы с заданными фильтрами'):
             response = unauthenticated_api_manager.movies_api.get_movies(params=test_filters)
@@ -40,9 +43,9 @@ class TestMoviesApi:
 
 
     @allure.title('Создание фильма')
-    @allure.story('Корректность создания фильма')
+    @allure.story('Создания фильма')
     @allure.severity(allure.severity_level.CRITICAL)
-    @pytest.mark.api
+    @pytest.mark.smoke
     def test_create_movie(self, super_admin, test_movie_info):
         with allure.step('Отправить запрос на создание фильма'):
             response = super_admin.api.movies_api.create_movie(test_movie_info)
@@ -57,9 +60,10 @@ class TestMoviesApi:
             assert test_movie_info['published'] == response_data.published
 
     @allure.title('Получение информации о фильме по ID')
-    @allure.story('Корректность получения информации о фильме')
+    @allure.story('Права доступа')
+    @allure.severity(allure.severity_level.NORMAL)
     @pytest.mark.slow
-    @pytest.mark.api
+    @pytest.mark.smoke
     def test_get_movie(self, common_user, created_movie):
         movie_id = created_movie.id
 
@@ -73,14 +77,12 @@ class TestMoviesApi:
 
 
     @allure.title('Удаление фильма')
-    @allure.story('Корректность удаления фильма')
-    @pytest.mark.api
+    @allure.story('Права доступа')
+    @allure.severity(allure.severity_level.CRITICAL)
+    @pytest.mark.smoke
+    @pytest.mark.db
     def test_delete_movie(self, super_admin, created_movie, db_helper,test_movie_info):
         movie_id = created_movie.id
-
-        with allure.step('Подготовить фильм в базе, если его там нет'):
-            if db_helper.get_movie_by_id(movie_id) is None:
-                db_helper.create_test_movie(test_movie_info)
 
         with allure.step(f'Удалить фильм с ID {movie_id}'):
             response = super_admin.api.movies_api.delete_movie(movie_id)
@@ -92,8 +94,12 @@ class TestMoviesApi:
         with allure.step('Проверить, что запрос фильма возвращает 404'):
             super_admin.api.movies_api.get_movie_info(movie_id, expected_status=404)
 
+        with allure.step('Проверить что удаленный фильм отсутсвует в базе данных'):
+            assert db_helper.get_movie_by_id(movie_id) is None
+
     @allure.title('Частичное обновление фильма')
     @allure.story('Корректность частичного обновления фильма')
+    @allure.severity(allure.severity_level.NORMAL)
     @pytest.mark.api
     def test_update_movie(self, super_admin, created_movie, test_part_movie_info):
         movie_id = created_movie.id
@@ -116,7 +122,9 @@ class TestMoviesApi:
 
     @allure.title('Запрос списка фильмов с некорректными фильтрами')
     @allure.story('Проверка валидации параметров списка фильмов')
-    @pytest.mark.api
+    @allure.severity(allure.severity_level.NORMAL)
+    @pytest.mark.regression
+    @pytest.mark.slow
     def test_get_movies_with_wrong_filters(self, common_user):
         params = {"pageSize": DataGenerator.generate_random_negative_number(), "page": DataGenerator.generate_random_negative_number(), "locations": DataGenerator.generate_random_city()}
 
@@ -125,21 +133,25 @@ class TestMoviesApi:
 
     @allure.title('Создание фильма без авторизации')
     @allure.story('Проверка доступа к созданию фильма для неавторизованного пользователя')
-    @pytest.mark.api
+    @allure.severity(allure.severity_level.CRITICAL)
+    @pytest.mark.regression
     def test_create_movie_being_unauthenticated_user(self, unauthenticated_api_manager, test_movie_info):
         with allure.step('Отправить запрос на создание фильма без авторизации'):
             unauthenticated_api_manager.movies_api.create_movie(test_movie_info, expected_status=401)
 
     @allure.title('Создание фильма пользователем без прав администратора')
     @allure.story('Проверка прав доступа к созданию фильма')
-    @pytest.mark.api
+    @allure.severity(allure.severity_level.CRITICAL)
+    @pytest.mark.regression
+    @pytest.mark.slow
     def test_create_movie_being_user_without_administrator_rights(self, common_user, test_movie_info):
         with allure.step('Отправить запрос на создание фильма под обычным пользователем'):
             common_user.api.movies_api.create_movie(test_movie_info, expected_status=403)
 
     @allure.title('Создание дубликата фильма')
     @allure.story('Проверка защиты от создания фильма с существующим названием')
-    @pytest.mark.api
+    @allure.severity(allure.severity_level.NORMAL)
+    @pytest.mark.regression
     def test_create_duplicate_movie(self, super_admin, created_movie, test_movie_info):
         with allure.step('Подготовить данные с названием уже существующего фильма'):
             new_movie = test_movie_info.copy()
@@ -150,15 +162,17 @@ class TestMoviesApi:
 
     @allure.title('Создание фильма с некорректными данными')
     @allure.story('Проверка валидации данных при создании фильма')
-    @pytest.mark.api
+    @allure.severity(allure.severity_level.NORMAL)
+    @pytest.mark.regression
     def test_create_movie_with_wrong_data(self, super_admin, test_wrong_movie_info):
         with allure.step('Отправить запрос на создание фильма с некорректными данными'):
             super_admin.api.movies_api.create_movie(test_wrong_movie_info, expected_status=400)
 
     @allure.title('Получение информации о несуществующем фильме')
     @allure.story('Проверка ответа для несуществующего фильма')
+    @allure.severity(allure.severity_level.NORMAL)
     @pytest.mark.slow
-    @pytest.mark.api
+    @pytest.mark.regression
     def test_get_not_existing_movie_info(self, common_user, deleted_movie):
         movie_id = deleted_movie.id
 
@@ -167,7 +181,8 @@ class TestMoviesApi:
 
     @allure.title('Удаление фильма без авторизации')
     @allure.story('Проверка доступа к удалению фильма для неавторизованного пользователя')
-    @pytest.mark.api
+    @allure.severity(allure.severity_level.CRITICAL)
+    @pytest.mark.regression
     def test_delete_movie_being_unauthenticated_user(self, unauthenticated_api_manager, created_movie):
         movie_id = created_movie.id
 
@@ -176,8 +191,9 @@ class TestMoviesApi:
 
     @allure.title('Удаление фильма пользователем без прав администратора')
     @allure.story('Проверка прав доступа к удалению фильма')
+    @allure.severity(allure.severity_level.CRITICAL)
     @pytest.mark.slow
-    @pytest.mark.api
+    @pytest.mark.regression
     def test_delete_movie_being_user_without_administrator_rights(self, common_user, created_movie):
         movie_id = created_movie.id
 
@@ -186,7 +202,8 @@ class TestMoviesApi:
 
     @allure.title('Удаление несуществующего фильма')
     @allure.story('Проверка ответа при удалении несуществующего фильма')
-    @pytest.mark.api
+    @allure.severity(allure.severity_level.NORMAL)
+    @pytest.mark.regression
     def test_delete_not_existing_movie(self, super_admin, deleted_movie):
         movie_id = deleted_movie.id
 
@@ -195,7 +212,8 @@ class TestMoviesApi:
 
     @allure.title('Обновление фильма без авторизации')
     @allure.story('Проверка доступа к обновлению фильма для неавторизованного пользователя')
-    @pytest.mark.api
+    @allure.severity(allure.severity_level.CRITICAL)
+    @pytest.mark.regression
     def test_update_movie_being_unauthenticated_user(self, unauthenticated_api_manager, created_movie, test_part_movie_info):
         movie_id = created_movie.id
 
@@ -204,8 +222,9 @@ class TestMoviesApi:
 
     @allure.title('Обновление фильма пользователем без прав администратора')
     @allure.story('Проверка прав доступа к обновлению фильма')
+    @allure.severity(allure.severity_level.CRITICAL)
     @pytest.mark.slow
-    @pytest.mark.api
+    @pytest.mark.regression
     def test_update_movie_being_user_without_administrator_rights(self, common_user, created_movie, test_part_movie_info):
         movie_id = created_movie.id
 
@@ -214,7 +233,8 @@ class TestMoviesApi:
 
     @allure.title('Обновление несуществующего фильма')
     @allure.story('Проверка ответа при обновлении несуществующего фильма')
-    @pytest.mark.api
+    @allure.severity(allure.severity_level.NORMAL)
+    @pytest.mark.regression
     def test_update_not_existing_movie(self, super_admin, deleted_movie, test_part_movie_info):
         movie_id = deleted_movie.id
 
@@ -223,7 +243,8 @@ class TestMoviesApi:
 
     @allure.title('Обновление фильма с некорректными данными')
     @allure.story('Проверка валидации данных при обновлении фильма')
-    @pytest.mark.api
+    @allure.severity(allure.severity_level.NORMAL)
+    @pytest.mark.regression
     def test_update_movie_with_wrong_data(self, super_admin, created_movie, test_wrong_part_movie_info):
         movie_id = created_movie.id
 
@@ -233,8 +254,8 @@ class TestMoviesApi:
     @allure.title(
         'Фильтрация списка фильмов: minPrice={minPrice}, maxPrice={maxPrice}, locations={locations}, genreId={genreId}')
     @allure.story('Корректность фильтрации списка фильмов по параметрам')
+    @allure.severity(allure.severity_level.NORMAL)
     @pytest.mark.slow
-    @pytest.mark.api
     @pytest.mark.parametrize('minPrice,maxPrice,locations,genreId', [(100, 500, 'MSK', 1),
                                                                      (250, 710, 'SPB', 2),
                                                                      (320, 950, "SPB", 3)],
@@ -255,7 +276,8 @@ class TestMoviesApi:
 
     @allure.title('Удаление фильма с некорректным ID: {id}')
     @allure.story('Проверка ответа при удалении фильма с несуществующим или некорректным ID')
-    @pytest.mark.api
+    @allure.severity(allure.severity_level.NORMAL)
+    @pytest.mark.regression
     @pytest.mark.parametrize('id', [-34, 'movie_id', 1.33])
     def test_delete_movie_with_not_existing_id(self, super_admin, id):
 
@@ -264,7 +286,8 @@ class TestMoviesApi:
 
     @allure.title('Создание и удаление фильма с проверкой записей в базе данных')
     @allure.story('Согласованность данных фильма между API и базой данных')
-    @pytest.mark.api
+    @allure.severity(allure.severity_level.CRITICAL)
+    @pytest.mark.db
     def test_movie_was_added_and_deleted_from_db(self, super_admin, test_movie_info, db_helper):
         movie_name = test_movie_info['name']
 
@@ -274,9 +297,24 @@ class TestMoviesApi:
         with allure.step('Создать фильм через API'):
             super_admin.api.movies_api.create_movie(test_movie_info, expected_status=201)
 
+        with allure.step("Проверить что фильм был создан в базе данных"):
+            assert db_helper.get_movie_by_name(movie_name) is not None
+
         with allure.step('Проверить, что фильм появился в базе с правильным названием'):
             added_movie = db_helper.get_movie_by_name(movie_name)
             assert movie_name == added_movie.name
+
+        with allure.step('Проверить что фильм сохранен в базе с правильной ценой'):
+            assert added_movie.price == test_movie_info["price"]
+
+        with allure.step('Проверить что фильм сохранен в базе с правильной локацией'):
+            assert added_movie.location == test_movie_info["location"]
+
+        with allure.step('Проверить что фильм сохранен в базе с правильным идентификатором жанра'):
+            assert added_movie.genreId == test_movie_info["genreId"]
+
+        with allure.step('Проверить что фильм сохранен в базе с правильным значениеи Published'):
+            assert added_movie.published == test_movie_info["published"]
 
         movie_id = added_movie.id
         with allure.step(f'Удалить фильм с ID {movie_id} через API'):
