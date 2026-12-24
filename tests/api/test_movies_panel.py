@@ -26,6 +26,9 @@ class TestMoviesApi:
             assert response_data.page == 1
             assert response_data.pageSize == 10
 
+        with allure.step('Очистить заголовки после выполнения теста'):
+            unauthenticated_api_manager.movies_api.reset_headers()
+
     @allure.title('Фильтрация списка фильмов')
     @allure.story('Фильтрация')
     @allure.severity(allure.severity_level.NORMAL)
@@ -40,6 +43,9 @@ class TestMoviesApi:
                 assert movie_poster.price >= test_filters['minPrice']
                 assert movie_poster.price <= test_filters['maxPrice']
                 assert movie_poster.location == test_filters['locations']
+
+        with allure.step('Очистить заголовки после выполнения теста'):
+            unauthenticated_api_manager.movies_api.reset_headers()
 
 
     @allure.title('Создание фильма')
@@ -311,7 +317,7 @@ class TestMoviesApi:
             assert added_movie.location == test_movie_info["location"]
 
         with allure.step('Проверить что фильм сохранен в базе с правильным идентификатором жанра'):
-            assert added_movie.genreId == test_movie_info["genreId"]
+            assert added_movie.genre_id == test_movie_info["genreId"]
 
         with allure.step('Проверить что фильм сохранен в базе с правильным значениеи Published'):
             assert added_movie.published == test_movie_info["published"]

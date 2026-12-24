@@ -1,5 +1,7 @@
 import random
 from faker import Faker
+import rstr
+import string
 
 faker = Faker("en_US")
 
@@ -11,7 +13,9 @@ class DataGenerator:
 
     @staticmethod
     def generate_random_password():
-        return faker.password(12)
+        number = random.randint(9, 20)
+        password = faker.password(length=number, special_chars=False)
+        return password
 
     @staticmethod
     def generate_random_name():

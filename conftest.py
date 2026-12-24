@@ -184,7 +184,7 @@ def super_admin(user_session):
         [Roles.SUPER_ADMIN.value],
         new_session)
 
-    super_admin.api.auth_api.authenticate(super_admin.creds)
+    super_admin.api.auth_api.authenticate(super_admin.creds, expected_status=201)
     return super_admin
 
 
