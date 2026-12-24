@@ -18,7 +18,7 @@ class Movie(BaseModel):
     genreId: int
     genre: Genre
     createdAt: datetime
-    rating: Optional[int] = Field(default=None, ge=0, le=5)
+    rating: Optional[float] = Field(default=None, ge=0, le=5)
 
 
 
